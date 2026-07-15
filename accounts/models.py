@@ -9,6 +9,7 @@ class User(AbstractUser):
         ADMIN = 'ADMIN', 'Admin'
     
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.STUDENT)
+    profile_picture = models.FileField(upload_to='profile_pics/', blank=True, null=True)
     
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
@@ -47,3 +48,17 @@ class PasswordResetOTP(models.Model):
 
     def __str__(self):
         return f"OTP for {self.user.username}"
+
+class PasswordResetRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', 'Pending'
+        APPROVED = 'APPROVED', 'Approved'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_requests')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_resolved = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Password Reset Request: {self.user.username} ({self.status})"

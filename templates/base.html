@@ -14,29 +14,144 @@
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.6">
 </head>
 <body>
 
     <!-- Desktop Navbar -->
-    <nav class="navbar glass">
-        <a href="{% url 'projects:dashboard' %}" class="nav-brand">ProjectTracker</a>
+    <nav class="navbar glass" style="display: flex; justify-content: space-between; align-items: center;">
         
-        <div class="nav-links">
-            {% if user.is_authenticated %}
-                <span style="font-weight: 500; color: var(--primary);">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})</span>
-                <a href="{% url 'projects:dashboard' %}"><i class="fas fa-home"></i> Dashboard</a>
-                <a href="{% url 'accounts:logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
-            {% else %}
-                <a href="{% url 'accounts:login' %}">Login</a>
-                <a href="{% url 'accounts:register' %}" class="btn btn-primary" style="color: white;">Register</a>
-            {% endif %}
-            <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">
+        <!-- Top Left: Theme Toggle -->
+        <div style="flex: 1; display: flex; justify-content: flex-start; align-items: center;">
+            <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn" style="background: var(--bg-color); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; color: var(--text-main); cursor: pointer; transition: background 0.2s;">
                 <i class="fas fa-moon"></i>
             </button>
         </div>
+
+        <!-- Center: Brand Title -->
+        <div style="flex: 1; display: flex; justify-content: center; align-items: center;">
+            <a href="{% url 'projects:dashboard' %}" class="nav-brand" style="margin: 0; font-size: 1.5rem; letter-spacing: 1px; color: var(--primary);">ProjectTracker</a>
+        </div>
+        
+        <!-- Top Right: Nav Links -->
+        <div class="nav-links" style="flex: 1; display: flex; justify-content: flex-end; align-items: center;">
+            {% if user.is_authenticated %}
+                <a href="{% url 'projects:dashboard' %}"><i class="fas fa-home"></i> Dashboard</a>
+                
+                <div class="dropdown" style="display: inline-block; position: relative;">
+                    <button class="btn btn-outline" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border:none; font-size: 1.2rem; padding: 5px 10px; margin-left: 15px; position: relative;">
+                        <i class="fas fa-bell"></i>
+                        {% if unread_notifications_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                            {{ unread_notifications_count }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end glass" aria-labelledby="notificationDropdown" style="width: 350px; max-height: 400px; overflow-y: auto; padding: 0;">
+                        <li style="padding: 10px 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--card-bg);">
+                            <strong style="color: var(--text-main);">Notifications</strong>
+                            {% if unread_notifications_count > 0 %}
+                            <a href="{% url 'projects:mark_notifications_read' %}" style="font-size: 0.8rem; text-decoration: none; color: var(--primary);">Mark all read</a>
+                            {% endif %}
+                        </li>
+                        {% for notif in global_notifications %}
+                        <li style="padding: 12px 15px; border-bottom: 1px solid var(--border); background: var(--card-bg); {% if not notif.is_read %}border-left: 4px solid var(--primary);{% endif %}">
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; display: flex; justify-content: space-between;">
+                                <span>{{ notif.get_notification_type_display }}</span>
+                                <span>{{ notif.created_at|timesince }} ago</span>
+                            </div>
+                            <div style="font-size: 0.95rem; color: var(--text-main);"><strong>{{ notif.title }}</strong></div>
+                            <div style="font-size: 0.9rem; color: var(--text-main);">{{ notif.message }}</div>
+                        </li>
+                        {% empty %}
+                        <li style="padding: 20px; text-align: center; color: var(--text-muted); background: var(--card-bg);">No new notifications</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <button class="btn btn-outline" style="border:none; font-size: 1.2rem; padding: 5px 10px; margin-left: 10px;" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+            {% else %}
+                <a href="{% url 'accounts:login' %}">Login</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary" style="color: white; margin-left: 10px;">Register</a>
+            {% endif %}
+        </div>
     </nav>
+
+    {% if user.is_authenticated %}
+    <!-- Profile Sidebar Overlay -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar()"></div>
+    <div class="sidebar-overlay" id="profile-sidebar">
+        <div class="flex justify-between align-center mb-4">
+            <h3 style="margin:0;"><i class="fas fa-user-circle"></i> Profile</h3>
+            <button class="sidebar-close" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="text-center mb-4">
+            {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" alt="Profile Photo" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; border: 2px solid var(--primary);">
+                <div>
+                    <a href="{% url 'accounts:remove_profile_photo' %}" class="text-sm" style="color: #EF4444; text-decoration: none;"><i class="fas fa-trash"></i> Remove Photo</a>
+                </div>
+            {% else %}
+                <div style="width: 100px; height: 100px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; margin: 0 auto 10px;">
+                    {{ user.username|make_list|first|upper }}
+                </div>
+            {% endif %}
+            <p class="text-muted mb-0">{{ user.get_role_display }}</p>
+        </div>
+
+        <form action="{% url 'accounts:update_profile' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group mb-2">
+                <label>Change Profile Photo</label>
+                <input type="file" name="profile_picture" class="form-control" accept="image/*">
+            </div>
+            <div class="form-group mb-2">
+                <label>First Name</label>
+                <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+            </div>
+            <div class="form-group mb-2">
+                <label>Last Name</label>
+                <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+            </div>
+            <div class="form-group mb-2">
+                <label>Email</label>
+                <input type="email" name="email" class="form-control" value="{{ user.email }}">
+            </div>
+            
+            {% if user.role == 'STUDENT' and user.student_profile %}
+            <div class="form-group mb-2">
+                <label>Phone Number</label>
+                <input type="text" name="phone_number" class="form-control" value="{{ user.student_profile.phone_number }}">
+            </div>
+            {% elif user.role == 'GUIDE' and user.guide_profile %}
+            <div class="form-group mb-2">
+                <label>Phone Number</label>
+                <input type="text" name="phone_number" class="form-control" value="{{ user.guide_profile.phone_number }}">
+            </div>
+            {% elif user.role == 'COORDINATOR' and user.coordinator_profile %}
+            <div class="form-group mb-2">
+                <label>Phone Number</label>
+                <input type="text" name="phone_number" class="form-control" value="{{ user.coordinator_profile.phone_number }}">
+            </div>
+            {% endif %}
+            
+            <button type="submit" class="btn btn-primary w-100 mt-3 mb-4">Save Changes</button>
+        </form>
+        
+        <hr style="border-color: var(--border);">
+        <div class="mt-4">
+            <a href="{% url 'accounts:change_password' %}" class="btn btn-outline w-100 mb-2"><i class="fas fa-key"></i> Change Password</a>
+            <a href="{% url 'accounts:logout' %}" class="btn btn-outline w-100" style="color: #EF4444; border-color: #EF4444;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Main Content -->
     <main class="container">
@@ -98,7 +213,18 @@
                 setTimeout(() => alert.remove(), 300);
             });
         }, 5000);
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('profile-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar) {
+                sidebar.classList.toggle('active');
+                backdrop.classList.toggle('active');
+            }
+        }
     </script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

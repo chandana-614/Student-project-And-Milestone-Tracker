@@ -1,10 +1,10 @@
 from django import forms
-from .models import ProjectTeam, Milestone, IndividualMarks
+from .models import ProjectTeam, Milestone, IndividualMarks, Evaluation
 
 class ProjectTeamForm(forms.ModelForm):
     class Meta:
         model = ProjectTeam
-        fields = ['title', 'description']
+        fields = ['title', 'description', 'domain']
 
 class MilestoneUploadForm(forms.ModelForm):
     class Meta:

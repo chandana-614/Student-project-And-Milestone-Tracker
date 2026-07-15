@@ -1,33 +1,194 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="flex justify-center align-center" style="min-height: 80vh;">
-    <div class="glass glass-card" style="width: 100%; max-width: 400px;">
-        <h2 class="text-center mb-4" style="color: var(--primary);">Welcome Back</h2>
-        <p class="text-center text-muted mb-4">Login to your account</p>
+<style>
+    /* Split Screen Layout */
+    .login-container {
+        display: flex;
+        flex-wrap: wrap;
+        min-height: 70vh;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        margin-bottom: 40px;
+        margin-top: 20px;
+        background: var(--card-bg);
+    }
+    .login-left {
+        flex: 1;
+        min-width: 300px;
+        background: linear-gradient(135deg, #2563EB, #10B981);
+        color: white;
+        padding: 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+    .login-left h1 {
+        font-weight: 700;
+        margin-bottom: 20px;
+        font-size: 2.5rem;
+    }
+    .feature-tag {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px 20px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        backdrop-filter: blur(5px);
+        width: 80%;
+        max-width: 300px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+    }
+    .login-right {
+        flex: 1;
+        min-width: 350px;
+        padding: 50px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    
+    /* Footer Style */
+    .custom-footer {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 25px 30px;
+        margin: 0 auto 40px auto;
+        max-width: 950px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        border: 1px solid var(--border);
+        font-size: 0.8rem;
+    }
+    .custom-footer h4 {
+        color: var(--text-main);
+        font-weight: 700;
+        margin-bottom: 12px;
+        letter-spacing: 1px;
+        font-size: 0.9rem;
+    }
+    .footer-links a {
+        display: block;
+        color: var(--text-muted);
+        text-decoration: none;
+        margin-bottom: 6px;
+        transition: color 0.2s;
+    }
+    .footer-links a:hover {
+        color: var(--primary);
+    }
+    .contact-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 10px;
+        color: var(--text-muted);
+    }
+    .contact-item i {
+        color: var(--primary);
+        margin-top: 3px;
+        font-size: 1rem;
+    }
+</style>
+
+<!-- Login Split Screen -->
+<div class="login-container">
+    <div class="login-left">
+        <i class="fas fa-cube" style="font-size: 4rem; margin-bottom: 20px; color: rgba(255,255,255,0.9);"></i>
+        <h1>ProjectTracker</h1>
+        <p style="opacity: 0.9; margin-bottom: 40px; max-width: 300px;">Student Project & Milestone Tracker — manage your capstone from start to publication.</p>
+        
+        <div class="feature-tag"><i class="fas fa-tasks"></i> 5-Stage Milestone Tracking</div>
+        <div class="feature-tag"><i class="fas fa-chart-line"></i> Chart.js Progress Visualization</div>
+        <div class="feature-tag"><i class="fas fa-check-circle"></i> AJAX Real-time Title Check</div>
+        <div class="feature-tag"><i class="fas fa-trophy"></i> Student Leaderboard</div>
+    </div>
+    
+    <div class="login-right">
+        <h2 style="color: var(--primary); font-weight: 700; margin-bottom: 5px;">Welcome back</h2>
+        <p class="text-muted mb-4">Sign in to your ProjectTracker account</p>
         
         <form method="post">
             {% csrf_token %}
             
             {% for field in form %}
-            <div class="form-group">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="form-group mb-3">
+                <label for="{{ field.id_for_label }}" class="text-sm font-weight-bold" style="text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; display:block;">{{ field.label }}</label>
                 {{ field }}
                 {% if field.errors %}
-                <small style="color: #EF4444;">{{ field.errors.0 }}</small>
+                <small style="color: #EF4444; display:block; margin-top:5px;">{{ field.errors.0 }}</small>
                 {% endif %}
             </div>
             {% endfor %}
             
-            <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+            <div class="text-end mb-4">
+                <a href="{% url 'accounts:forgot_password' %}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;"><i class="fas fa-key"></i> Forgot Password?</a>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 600; border-radius: 8px;"><i class="fas fa-sign-in-alt"></i> Sign In</button>
         </form>
         
-        <div class="mt-4 text-center">
-            <a href="{% url 'accounts:forgot_password' %}" style="color: var(--primary); text-decoration: none;">Forgot Password?</a>
+        <div class="mt-4 text-center text-muted" style="font-size: 0.9rem;">
+            Don't have an account? <a href="{% url 'accounts:register' %}" style="color: var(--primary); font-weight: 600; text-decoration: none;">Create one</a>
         </div>
-        <div class="mt-2 text-center text-muted">
-            Don't have an account? <a href="{% url 'accounts:register' %}" style="color: var(--primary); text-decoration: none;">Register</a>
+        
+        <div class="mt-4 pt-3 text-center" style="border-top: 1px solid var(--border);">
+            <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); display: block; margin-bottom: 15px;">Register As</span>
+            <div class="flex justify-center gap-4">
+                <a href="{% url 'accounts:register' %}?role=student" style="color: #3B82F6; text-decoration: none; font-size: 0.9rem;"><i class="fas fa-user-graduate"></i> Student</a>
+                <a href="{% url 'accounts:register' %}?role=guide" style="color: #10B981; text-decoration: none; font-size: 0.9rem;"><i class="fas fa-chalkboard-teacher"></i> Guide</a>
+                <a href="{% url 'accounts:register' %}?role=coordinator" style="color: #F59E0B; text-decoration: none; font-size: 0.9rem;"><i class="fas fa-user-tie"></i> Coordinator</a>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- Footer Section -->
+<footer class="custom-footer">
+    <div class="row">
+        <div class="col-md-5 mb-3 mb-md-0">
+            <h4>SJBIT - PROJECT TRACKER</h4>
+            <p class="text-muted" style="line-height: 1.5; padding-right: 15px;">
+                SJBIT Project Tracker is a centralized platform designed to streamline capstone project management. It facilitates smooth collaboration between students, guides, and coordinators, ensuring timely milestone submissions and efficient evaluation throughout the academic year.
+            </p>
+            <div class="mt-3">
+                <a href="#" style="font-size: 1.2rem; color: var(--text-muted); margin-right: 12px; transition: color 0.2s;"><i class="fab fa-facebook"></i></a>
+                <a href="#" style="font-size: 1.2rem; color: var(--text-muted); margin-right: 12px; transition: color 0.2s;"><i class="fab fa-instagram"></i></a>
+                <a href="#" style="font-size: 1.2rem; color: var(--text-muted); margin-right: 12px; transition: color 0.2s;"><i class="fab fa-linkedin"></i></a>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3 mb-md-0">
+            <h4>USEFUL LINKS</h4>
+            <div class="footer-links">
+                <a href="{% url 'projects:landing' %}">Home</a>
+                <a href="{% url 'accounts:register' %}">Register Account</a>
+                <a href="{% url 'accounts:forgot_password' %}">Reset Password</a>
+                <a href="https://sjbit.edu.in/" target="_blank">SJB Institute Of Technology</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <h4>HAVE QUESTIONS?</h4>
+            <div class="contact-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <div style="line-height: 1.4;">SJB Institute of Technology, No.67, BGS Health & Education City, Dr. Vishnuvardhan Rd, Kengeri, Bengaluru, Karnataka 560060</div>
+            </div>
+            <div class="contact-item mt-2">
+                <i class="fas fa-phone-alt"></i>
+                <div style="line-height: 1.4;">For any queries Contact:<br>Admin: 9901699085</div>
+            </div>
+            <div class="contact-item mt-2">
+                <i class="fas fa-envelope"></i>
+                <div>admin.projecttracker@sjbit.edu.in</div>
+            </div>
+        </div>
+    </div>
+    <div class="text-center mt-4 pt-3" style="border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.8rem;">
+        Copyright © All rights reserved | Designed with <i class="fas fa-heart" style="color: #EF4444;"></i> by Team Neo
+    </div>
+</footer>
 {% endblock %}

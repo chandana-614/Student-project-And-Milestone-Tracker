@@ -6,11 +6,7 @@ import sys
 
 def main():
     """Run administrative tasks."""
-<<<<<<< HEAD
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project_tracker.settings')
-=======
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'projecthub.settings')
->>>>>>> 8f3a5a4d9f28d6bcb7aaf557898994fe2023cae5
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -23,8 +19,4 @@ def main():
 
 
 if __name__ == '__main__':
-<<<<<<< HEAD
     main()
-=======
-    main()
->>>>>>> 8f3a5a4d9f28d6bcb7aaf557898994fe2023cae5

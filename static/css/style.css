@@ -6,7 +6,7 @@
   --card-bg: rgba(255, 255, 255, 0.85);
   --text-main: #1F2937;
   --text-muted: #6B7280;
-  --border: rgba(255, 255, 255, 0.4);
+  --border: rgba(0, 0, 0, 0.15);
   --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
 }
 
@@ -35,7 +35,20 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--text-main);
+}
+
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.8rem; }
+h3 { font-size: 1.4rem; }
+h4 { font-size: 1.1rem; }
 
 /* Glassmorphism */
 .glass {
@@ -49,7 +62,35 @@ body {
 
 .glass-card {
   padding: 24px;
+  animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
+}
+
+[data-theme="dark"] .glass-card:hover {
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+}
+
+@keyframes slideUpFade {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered load animations for elements inside grids */
+.grid > div:nth-child(1) { animation-delay: 0.05s; }
+.grid > div:nth-child(2) { animation-delay: 0.10s; }
+.grid > div:nth-child(3) { animation-delay: 0.15s; }
+.grid > div:nth-child(4) { animation-delay: 0.20s; }
+.grid > div:nth-child(5) { animation-delay: 0.25s; }
+.grid > div:nth-child(6) { animation-delay: 0.30s; }
 
 /* Layout */
 .container {
@@ -67,6 +108,16 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+  animation: slideDownFade 0.5s ease-out forwards;
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+@keyframes slideDownFade {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .nav-brand {
@@ -99,6 +150,8 @@ body {
   text-decoration: none;
   display: inline-block;
   text-align: center;
+  position: relative;
+  overflow: hidden;
 }
 
 .btn:active {
@@ -159,6 +212,8 @@ body {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+  background-color: var(--card-bg) !important;
+  color: var(--text-main) !important;
 }
 
 /* Alerts / Toasts */
@@ -214,8 +269,8 @@ body {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Grids */
@@ -236,6 +291,7 @@ body {
 .mb-4 { margin-bottom: 20px; }
 .flex { display: flex; }
 .justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
 .align-center { align-items: center; }
 .gap-2 { gap: 10px; }
 .gap-4 { gap: 20px; }
@@ -278,4 +334,88 @@ body {
   justify-content: center;
   font-size: 1.5rem;
   font-weight: bold;
+}
+
+/* General overrides for text visibility (Bootstrap conflict fixes) */
+.text-muted {
+  color: var(--text-muted) !important;
+}
+
+p {
+  color: var(--text-main);
+}
+
+input, textarea, select, table, th, td, .table {
+  color: var(--text-main) !important;
+}
+
+
+/* Dark Theme Fixes */
+.form-control::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+select.form-control option {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+}
+
+.form-control:disabled, .form-control[readonly] {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .form-control:disabled, [data-theme="dark"] .form-control[readonly] {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+
+/* Sidebar Profile Overlay */
+.sidebar-overlay {
+  position: fixed;
+  top: 0;
+  right: -400px;
+  width: 400px;
+  max-width: 100vw;
+  height: 100vh;
+  background: var(--card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  transition: right 0.3s ease;
+  padding: 24px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+}
+
+.sidebar-overlay.active {
+  right: 0;
+}
+
+.sidebar-close {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.sidebar-backdrop.active {
+  display: block;
+  opacity: 1;
 }

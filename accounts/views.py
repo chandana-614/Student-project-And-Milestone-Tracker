@@ -1,6 +1,6 @@
 import random
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth import login, logout, authenticate, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
@@ -57,29 +57,16 @@ def forgot_password_view(request):
         username = request.POST.get('username')
         try:
             user = User.objects.get(username=username)
-            otp = str(random.randint(100000, 999999))
+            # Prevent duplicate requests
+            from accounts.models import PasswordResetRequest
+            if PasswordResetRequest.objects.filter(user=user, status=PasswordResetRequest.Status.PENDING).exists():
+                messages.warning(request, "You already have a pending password reset request.")
+                return redirect('accounts:login')
+                
+            PasswordResetRequest.objects.create(user=user, status=PasswordResetRequest.Status.PENDING)
             
-            # Store OTP
-            PasswordResetOTP.objects.filter(user=user).delete()
-            PasswordResetOTP.objects.create(
-                user=user,
-                otp=otp,
-                expires_at=timezone.now() + timedelta(minutes=10)
-            )
-            
-            # Send Email
-            if user.email:
-                send_mail(
-                    'Your Password Reset OTP',
-                    f'Your OTP is: {otp}. It is valid for 10 minutes.',
-                    'noreply@projecttracker.com',
-                    [user.email],
-                    fail_silently=False,
-                )
-            
-            request.session['reset_username'] = username
-            messages.success(request, "OTP has been sent to your registered email.")
-            return redirect('accounts:verify_otp')
+            messages.success(request, "Your password reset request has been sent to the Administrator. Please check back later or contact them directly.")
+            return redirect('accounts:login')
         except User.DoesNotExist:
             messages.error(request, "User not found.")
             
@@ -134,3 +121,61 @@ def reset_password_view(request):
             messages.error(request, "Passwords do not match.")
             
     return render(request, 'accounts/reset_password.html')
+
+@login_required
+def change_password_view(request):
+    if request.method == 'POST':
+        old_password = request.POST.get('old_password')
+        new_password = request.POST.get('new_password')
+        confirm_password = request.POST.get('confirm_password')
+        
+        if not request.user.check_password(old_password):
+            messages.error(request, "Incorrect current password.")
+        elif new_password != confirm_password:
+            messages.error(request, "New passwords do not match.")
+        elif len(new_password) < 6:
+            messages.error(request, "Password must be at least 6 characters long.")
+        else:
+            request.user.set_password(new_password)
+            request.user.save()
+            update_session_auth_hash(request, request.user)
+            messages.success(request, "Your password was successfully updated!")
+            return redirect('projects:dashboard')
+            
+    return render(request, 'accounts/change_password.html')
+
+@login_required
+def update_profile(request):
+    if request.method == 'POST':
+        user = request.user
+        user.first_name = request.POST.get('first_name', user.first_name)
+        user.last_name = request.POST.get('last_name', user.last_name)
+        user.email = request.POST.get('email', user.email)
+        
+        if 'profile_picture' in request.FILES:
+            user.profile_picture = request.FILES['profile_picture']
+            
+        user.save()
+        
+        phone_number = request.POST.get('phone_number')
+        if phone_number is not None:
+            if user.role == 'STUDENT' and hasattr(user, 'student_profile'):
+                user.student_profile.phone_number = phone_number
+                user.student_profile.save()
+            elif user.role == 'GUIDE' and hasattr(user, 'guide_profile'):
+                user.guide_profile.phone_number = phone_number
+                user.guide_profile.save()
+            elif user.role == 'COORDINATOR' and hasattr(user, 'coordinator_profile'):
+                user.coordinator_profile.phone_number = phone_number
+                user.coordinator_profile.save()
+                
+        messages.success(request, "Profile updated successfully.")
+        
+    return redirect('projects:dashboard')
+
+@login_required
+def remove_profile_photo(request):
+    if request.user.profile_picture:
+        request.user.profile_picture.delete(save=True)
+        messages.success(request, "Profile photo removed.")
+    return redirect('projects:dashboard')

@@ -11,8 +11,18 @@ class ProjectTeam(models.Model):
         PENDING_GUIDE_ASSIGNMENT = 'PENDING_GUIDE', 'Pending Guide Assignment'
         IN_PROGRESS = 'IN_PROGRESS', 'In Progress'
         COMPLETED = 'COMPLETED', 'Completed'
+        
+    class Domain(models.TextChoices):
+        AI_ML = 'AI_ML', 'AI & Machine Learning'
+        IOT = 'IOT', 'Internet of Things (IoT)'
+        WEB_DEV = 'WEB_DEV', 'Web Development'
+        APP_DEV = 'APP_DEV', 'App Development'
+        CYBERSEC = 'CYBERSEC', 'Cybersecurity'
+        DATA_SCI = 'DATA_SCI', 'Data Science'
+        OTHER = 'OTHER', 'Other CSE Domain'
     
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_GUIDE_ASSIGNMENT)
+    domain = models.CharField(max_length=50, choices=Domain.choices, default=Domain.OTHER)
     created_at = models.DateTimeField(auto_now_add=True)
     
     def __str__(self):
@@ -88,14 +98,23 @@ class IndividualMarks(models.Model):
         return f"Marks for {self.student.username}"
 
 class Notification(models.Model):
+    class Type(models.TextChoices):
+        DEADLINE = 'DEADLINE', 'Deadline Reminder'
+        GUIDE = 'GUIDE', 'Guide Assignment'
+        PASSWORD = 'PASSWORD', 'Password Security'
+        SYSTEM = 'SYSTEM', 'System Alert'
+        EVALUATION = 'EVALUATION', 'Evaluation & Marks'
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=255, default='System Notification')
     message = models.TextField()
+    notification_type = models.CharField(max_length=20, choices=Type.choices, default=Type.SYSTEM)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     link = models.CharField(max_length=255, blank=True)
 
     def __str__(self):
-        return self.message[:50]
+        return f"{self.title} - {self.message[:50]}"
 
 class ContributionLog(models.Model):
     student = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'role': User.Role.STUDENT})
@@ -114,3 +133,20 @@ class GlobalDeadline(models.Model):
 
     def __str__(self):
         return f"{self.get_stage_display()} Deadline: {self.deadline_date}"
+
+class Evaluation(models.Model):
+    team = models.OneToOneField(ProjectTeam, on_delete=models.CASCADE, related_name='evaluation')
+    guide_rating = models.IntegerField(null=True, blank=True)
+    guide_comments = models.TextField(blank=True)
+    coordinator_approval = models.BooleanField(default=False)
+    
+    class PublicationStatus(models.TextChoices):
+        PENDING = 'PENDING', 'Pending'
+        PUBLISHED = 'PUBLISHED', 'Published'
+        NOT_PUBLISHED = 'NOT_PUBLISHED', 'Not Published'
+        
+    publication_status = models.CharField(max_length=20, choices=PublicationStatus.choices, default=PublicationStatus.PENDING)
+    certificate_copy = models.FileField(upload_to='certificates/copies/', null=True, blank=True)
+
+    def __str__(self):
+        return f"Evaluation for {self.team.title}"

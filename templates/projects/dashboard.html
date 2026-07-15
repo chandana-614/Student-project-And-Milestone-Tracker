@@ -1,10 +1,86 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    /* Modern UI Enhancements */
+    .kpi-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(10px);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    .kpi-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.3);
+    }
+    .kpi-card h3 {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+    .kpi-card .value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+    .kpi-card .icon {
+        position: absolute;
+        right: 15px;
+        top: 15px;
+        font-size: 2rem;
+        opacity: 0.2;
+    }
+    .kpi-card.gradient-1 { background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(255,255,255,0.05)); }
+    .kpi-card.gradient-2 { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(255,255,255,0.05)); }
+    .kpi-card.gradient-3 { background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(255,255,255,0.05)); }
+    .kpi-card.gradient-4 { background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(255,255,255,0.05)); }
+    
+    .chart-container {
+        background: rgba(255,255,255,0.03);
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-top: 20px;
+    }
+
+    .leaderboard-card {
+        display: flex;
+        align-items: center;
+        padding: 15px 20px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.05);
+        margin-bottom: 10px;
+        transition: transform 0.2s ease;
+    }
+    .leaderboard-card:hover {
+        transform: scale(1.02);
+        background: rgba(255,255,255,0.08);
+    }
+    .rank-badge {
+        font-size: 2rem;
+        margin-right: 15px;
+        min-width: 40px;
+        text-align: center;
+    }
+</style>
+
 <div class="glass glass-card mb-4" style="display: flex; align-items: center; justify-content: space-between;">
     <div style="display: flex; align-items: center; gap: 20px;">
-        <div class="profile-avatar">
-            {{ user.username.0|upper }}
+        <div class="profile-avatar" style="overflow: hidden;">
+            {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
+            {% else %}
+                {{ user.username.0|upper }}
+            {% endif %}
         </div>
         <div>
             <h2 style="color: var(--primary);">{{ user.get_full_name|default:user.username }}</h2>
@@ -107,6 +183,21 @@
                     </div>
                 </div>
                 
+                <!-- Notifications -->
+                <div class="glass glass-card">
+                    <h3>Notifications</h3>
+                    <div class="mt-4" style="max-height: 200px; overflow-y: auto; padding-right: 5px;">
+                        {% for notif in notifications %}
+                        <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                            <p class="text-sm">{{ notif.message }}</p>
+                            <small class="text-muted mt-1" style="display:block;">{{ notif.created_at|timesince }} ago</small>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-sm text-center">No new notifications.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
                 <!-- Team Members & Join Requests -->
                 <div class="glass glass-card">
                     <h3>Team Members</h3>
@@ -155,9 +246,37 @@
                         {% endif %}
                     {% endif %}
                 </div>
+
+                <!-- Contribution Logs -->
+                <div class="glass glass-card">
+                    <h3>My Contributions</h3>
+                    <form action="{% url 'projects:add_contribution' %}" method="post" class="mt-4" style="display: flex; flex-direction: column; gap: 10px;">
+                        {% csrf_token %}
+                        <div class="flex gap-2">
+                            <input type="date" name="date" required class="form-control" style="padding: 8px; flex: 1;">
+                            <input type="number" step="0.1" name="hours" placeholder="Hrs" required class="form-control" style="padding: 8px; width: 80px;">
+                        </div>
+                        <textarea name="description" placeholder="What did you work on?" rows="2" required class="form-control" style="padding: 8px;"></textarea>
+                        <button type="submit" class="btn btn-primary w-100">Log Work</button>
+                    </form>
+
+                    <div class="mt-4" style="max-height: 250px; overflow-y: auto; padding-right: 5px;">
+                        {% for log in contribution_logs %}
+                        <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                            <div class="flex justify-between">
+                                <strong class="text-sm">{{ log.date }}</strong>
+                                <span style="color: var(--primary); font-weight: bold;">{{ log.hours }} hrs</span>
+                            </div>
+                            <p class="text-sm text-muted mt-1">{{ log.description }}</p>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-sm text-center">No contributions logged yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
             </div>
 
-            <!-- Right Column: Info & Logs -->
+            <!-- Right Column: Context & Marks -->
             <div style="display: flex; flex-direction: column; gap: 20px;">
                 
                 <!-- Project Details -->
@@ -172,7 +291,7 @@
                 <!-- Marks Section -->
                 <div class="glass glass-card">
                     <h3>Performance</h3>
-                    {% if my_marks %}
+                    {% if my_marks and my_marks.status == 'APPROVED' %}
                     <div class="grid grid-3 mt-4 gap-2">
                         <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; text-align: center;">
                             <div style="font-size: 1.5rem; color: var(--primary); font-weight: bold;">{{ my_marks.internal_marks }}</div>
@@ -209,53 +328,34 @@
                     </div>
                     {% endif %}
                     
+                    {% elif my_marks %}
+                    <p class="text-muted text-sm mt-2">Your marks have been submitted and are currently under review by the Coordinator.</p>
                     {% else %}
                     <p class="text-muted text-sm mt-2">Marks have not been published yet.</p>
                     {% endif %}
                 </div>
 
-                <!-- Contribution Logs -->
+                <!-- Team Analytics (Student) -->
                 <div class="glass glass-card">
-                    <h3>My Contributions</h3>
-                    <form action="{% url 'projects:add_contribution' %}" method="post" class="mt-4" style="display: flex; flex-direction: column; gap: 10px;">
-                        {% csrf_token %}
-                        <div class="flex gap-2">
-                            <input type="date" name="date" required class="form-control" style="padding: 8px; flex: 1;">
-                            <input type="number" step="0.1" name="hours" placeholder="Hrs" required class="form-control" style="padding: 8px; width: 80px;">
-                        </div>
-                        <textarea name="description" placeholder="What did you work on?" rows="2" required class="form-control" style="padding: 8px;"></textarea>
-                        <button type="submit" class="btn btn-primary w-100">Log Work</button>
-                    </form>
+                    <h3 class="mb-4">Team Analytics</h3>
+                    
+                    <div class="chart-container" style="position: relative; height:250px;">
+                        <h4 class="text-muted text-sm text-center mb-2">My Marks Breakdown</h4>
+                        {% if my_marks and my_marks.status == 'APPROVED' %}
+                        <canvas id="studentMarksChart"></canvas>
+                        {% else %}
+                        <p class="text-muted text-sm text-center py-4">Marks not yet published.</p>
+                        {% endif %}
+                    </div>
 
-                    <div class="mt-4" style="max-height: 250px; overflow-y: auto; padding-right: 5px;">
-                        {% for log in contribution_logs %}
-                        <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 10px;">
-                            <div class="flex justify-between">
-                                <strong class="text-sm">{{ log.date }}</strong>
-                                <span style="color: var(--primary); font-weight: bold;">{{ log.hours }} hrs</span>
-                            </div>
-                            <p class="text-sm text-muted mt-1">{{ log.description }}</p>
-                        </div>
-                        {% empty %}
-                        <p class="text-muted text-sm text-center">No contributions logged yet.</p>
-                        {% endfor %}
+                    <div class="chart-container mt-4" style="position: relative; height:250px;">
+                        <h4 class="text-muted text-sm text-center mb-2">Team Contribution (Hrs)</h4>
+                        <canvas id="teamContribChart"></canvas>
                     </div>
                 </div>
+
+
                 
-                <!-- Notifications -->
-                <div class="glass glass-card">
-                    <h3>Notifications</h3>
-                    <div class="mt-4" style="max-height: 200px; overflow-y: auto; padding-right: 5px;">
-                        {% for notif in notifications %}
-                        <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 10px;">
-                            <p class="text-sm">{{ notif.message }}</p>
-                            <small class="text-muted mt-1" style="display:block;">{{ notif.created_at|timesince }} ago</small>
-                        </div>
-                        {% empty %}
-                        <p class="text-muted text-sm text-center">No new notifications.</p>
-                        {% endfor %}
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -270,12 +370,17 @@
                     <div class="form-group">
                         <label>Project Title</label>
                         {{ team_form.title }}
+                        <small id="title-status" style="display:block; margin-top:5px; font-weight: 500;"></small>
                     </div>
                     <div class="form-group">
                         <label>Description</label>
                         {{ team_form.description }}
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Create Team</button>
+                    <div class="form-group mb-3">
+                        <label>Domain</label>
+                        {{ team_form.domain }}
+                    </div>
+                    <button type="submit" id="create-team-btn" class="btn btn-primary w-100">Create Team</button>
                 </form>
             </div>
 
@@ -315,28 +420,166 @@
             <button class="tab-btn active" onclick="openTab('teams')">Allotted Teams</button>
         {% elif role == 'COORDINATOR' %}
             {% if is_approved %}
-                <button class="tab-btn active" onclick="openTab('coord_projects')">Project Allocation</button>
+                <button class="tab-btn active" onclick="openTab('analytics_dashboard')">Analytics Dashboard</button>
+                <button class="tab-btn" onclick="openTab('coord_projects')">Project Allocation</button>
                 <button class="tab-btn" onclick="openTab('coord_deadlines')">Global Deadlines</button>
+                <button class="tab-btn" onclick="openTab('coord_marks_review')">Marks Review</button>
+                <button class="tab-btn" onclick="openTab('coord_evaluations')">Team Evaluations</button>
+                <button class="tab-btn" onclick="openTab('coord_export')">Export Data</button>
             {% else %}
                 <button class="tab-btn active" onclick="openTab('coord_pending')">Status</button>
             {% endif %}
         {% elif role == 'ADMIN' %}
-            <button class="tab-btn active" onclick="openTab('admin_coordinators')">Coordinators</button>
+            <button class="tab-btn active" onclick="openTab('analytics_dashboard')">Analytics Dashboard</button>
             <button class="tab-btn" onclick="openTab('admin_projects')">Projects</button>
+            <button class="tab-btn" onclick="openTab('admin_coordinators')">Coordinators</button>
             <button class="tab-btn" onclick="openTab('admin_guides')">Guides</button>
             <button class="tab-btn" onclick="openTab('admin_students')">Students</button>
+            <button class="tab-btn" onclick="openTab('admin_export')">Export Data</button>
+            <button class="tab-btn" onclick="openTab('admin_broadcast')">Send Notification</button>
+            <button class="tab-btn" onclick="openTab('admin_resets')">Reset Requests</button>
         {% endif %}
         <button class="tab-btn" onclick="openTab('notifications')">Notifications</button>
     </div>
 
     <!-- Management Tab Contents -->
+    {% if role == 'ADMIN' or role == 'COORDINATOR' and is_approved %}
+        <!-- Shared Analytics Dashboard -->
+        <div id="analytics_dashboard" class="tab-content active">
+            <!-- KPI Cards -->
+            <div class="grid grid-3 mb-4">
+                <div class="kpi-card gradient-1">
+                    <h3>Total Projects</h3>
+                    <div class="value">{{ total_projects }}</div>
+                    <div class="icon">📁</div>
+                </div>
+                <div class="kpi-card gradient-2">
+                    <h3>Active Projects</h3>
+                    <div class="value">{{ active_projects }}</div>
+                    <div class="icon">🚀</div>
+                </div>
+                <div class="kpi-card gradient-3">
+                    <h3>Completed Projects</h3>
+                    <div class="value">{{ completed_projects }}</div>
+                    <div class="icon">✅</div>
+                </div>
+                <div class="kpi-card gradient-4">
+                    <h3>Pending Evaluations</h3>
+                    <div class="value">{{ pending_evals }}</div>
+                    <div class="icon">⏳</div>
+                </div>
+                <div class="kpi-card gradient-1">
+                    <h3>Average Score</h3>
+                    <div class="value">{{ avg_marks }}</div>
+                    <div class="icon">📈</div>
+                </div>
+                <div class="kpi-card gradient-2">
+                    <h3>Pass Percentage</h3>
+                    <div class="value">{{ pass_percentage }}%</div>
+                    <div class="icon">🎓</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2 gap-4">
+                <!-- Leaderboard UI -->
+                <div class="glass glass-card">
+                    <h3 class="mb-4">🏆 Top Performers (Leaderboard)</h3>
+                    {% for m in top_students %}
+                    <div class="leaderboard-card">
+                        <div class="rank-badge">
+                            {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+                        </div>
+                        <div style="flex: 1;">
+                            <h4 style="margin: 0; color: var(--text-color);">{{ m.student.get_full_name|default:m.student.username }}</h4>
+                            <p class="text-muted text-sm mt-1" style="margin: 0;">{{ m.student.student_profile.usn }} | {{ m.team.title }}</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">{{ m.total }}</span>
+                            <span class="text-muted text-sm" style="display:block;">Marks</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center py-4">No approved marks yet.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Domain Distribution -->
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Project Domain Distribution</h3>
+                    <div class="chart-container" style="position: relative; height:300px;">
+                        <canvas id="domainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More Charts -->
+            <div class="grid grid-2 gap-4 mt-4">
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Overall Project Progress</h3>
+                    <div class="chart-container" style="position: relative; height:300px;">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Guide Performance (Avg Marks)</h3>
+                    <div class="chart-container" style="position: relative; height:300px;">
+                        <canvas id="guideChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass glass-card mt-4">
+                <h3 class="mb-4">Marks Distribution (Histogram)</h3>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="marksDistChart"></canvas>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
     {% if role == 'GUIDE' %}
         <div id="teams" class="tab-content active">
+            <!-- Guide Analytics -->
+            <div class="grid grid-2 gap-4 mb-4">
+                <div class="glass glass-card">
+                    <h3 class="mb-4">My Teams Status</h3>
+                    <div class="chart-container" style="position: relative; height:250px;">
+                        <canvas id="guideStatusChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Average Marks per Team</h3>
+                    <div class="chart-container" style="position: relative; height:250px;">
+                        <canvas id="guideAvgMarksChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <div class="grid grid-2">
                 {% for team in allotted_teams %}
                 <div class="glass glass-card">
                     <h3>{{ team.title }}</h3>
                     <p class="text-muted mt-2">{{ team.description|truncatewords:20 }}</p>
+                    <div class="mt-4 flex justify-between align-center">
+                        <div class="flex gap-2" style="flex-wrap: wrap;">
+                            <span style="background: var(--bg-color); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; color: {% if team.pending_milestones > 0 %}#EF4444{% else %}var(--text-muted){% endif %};">
+                                {{ team.pending_milestones }} Pending Milestones
+                            </span>
+                            <span style="background: var(--bg-color); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;">
+                                {{ team.approved_marks }} Approved Marks
+                            </span>
+                            {% if team.returned_marks > 0 %}
+                            <span style="background: rgba(239, 68, 68, 0.1); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; color: #EF4444;">
+                                {{ team.returned_marks }} Returned
+                            </span>
+                            {% endif %}
+                            {% if team.pending_marks > 0 %}
+                            <span style="background: var(--bg-color); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;">
+                                {{ team.pending_marks }} Pending Approval
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
                     <div class="mt-4 flex justify-between align-center">
                         <span>Status: <strong style="color: var(--primary);">{{ team.get_status_display }}</strong></span>
                         <a href="{% url 'projects:guide_team_detail' team.id %}" class="btn btn-primary">Manage Team</a>
@@ -437,8 +680,128 @@
                     </table>
                 </div>
             </div>
+
+            <div id="coord_marks_review" class="tab-content">
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Pending Marks Review</h3>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border);">
+                                    <th style="padding: 10px;">Student</th>
+                                    <th style="padding: 10px;">Team</th>
+                                    <th style="padding: 10px;">Guide</th>
+                                    <th style="padding: 10px;">Marks (Int/Viva/Cont)</th>
+                                    <th style="padding: 10px;">Total</th>
+                                    <th style="padding: 10px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in pending_marks %}
+                                <tr style="border-bottom: 1px solid var(--border);">
+                                    <td style="padding: 10px;"><strong>{{ m.student.get_full_name|default:m.student.username }}</strong><br><span class="text-sm text-muted">{{ m.student.student_profile.usn }}</span></td>
+                                    <td style="padding: 10px;">{{ m.team.title }}</td>
+                                    <td style="padding: 10px;">{{ m.team.guide.get_full_name|default:m.team.guide.username }}</td>
+                                    <td style="padding: 10px;">{{ m.internal_marks }} / {{ m.viva_marks }} / {{ m.contribution_marks }}</td>
+                                    <td style="padding: 10px; font-weight: bold; color: var(--primary);">{{ m.total_marks }}</td>
+                                    <td style="padding: 10px;">
+                                        <div class="flex gap-2">
+                                            <a href="{% url 'projects:coordinator_review_marks' m.id 'approve' %}" class="btn btn-primary text-sm" style="padding: 4px 8px;">Approve</a>
+                                            <a href="{% url 'projects:coordinator_review_marks' m.id 'reject' %}" class="btn btn-outline text-sm" style="padding: 4px 8px;">Request Revision</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" style="padding: 15px;" class="text-muted text-center">No marks pending review.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="coord_evaluations" class="tab-content">
+                <div class="glass glass-card">
+                    <h3 class="mb-4">Team Evaluations</h3>
+                    <div class="grid grid-2">
+                        {% for eval in pending_evaluations %}
+                        <div style="border: 1px solid var(--border); padding: 15px; border-radius: 8px;">
+                            <h4>{{ eval.team.title }}</h4>
+                            <p class="text-sm text-muted">Guide: {{ eval.team.guide.get_full_name|default:eval.team.guide.username }}</p>
+                            <p class="mt-2 text-sm"><strong>Rating:</strong> {{ eval.guide_rating }}/10</p>
+                            <p class="text-sm"><strong>Comments:</strong> {{ eval.guide_comments }}</p>
+                            
+                            <hr style="margin: 10px 0; border:0; border-top: 1px solid var(--border);">
+                            
+                            <form action="{% url 'projects:coordinator_approve_evaluation' eval.id %}" method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" name="coordinator_approval" class="form-check-input" id="approve_{{ eval.id }}">
+                                    <label class="form-check-label text-sm" for="approve_{{ eval.id }}">Approve Evaluation</label>
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="text-sm">Publication Status</label>
+                                    <select name="publication_status" class="form-control form-control-sm" required>
+                                        <option value="PENDING" {% if eval.publication_status == 'PENDING' %}selected{% endif %}>Pending</option>
+                                        <option value="PUBLISHED" {% if eval.publication_status == 'PUBLISHED' %}selected{% endif %}>Published</option>
+                                        <option value="NOT_PUBLISHED" {% if eval.publication_status == 'NOT_PUBLISHED' %}selected{% endif %}>Not Published</option>
+                                    </select>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label class="text-sm">Upload Certificate Copy</label>
+                                    <input type="file" name="certificate_copy" class="form-control form-control-sm">
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Save</button>
+                            </form>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">No pending evaluations from guides.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div id="coord_export" class="tab-content">
+                <div class="glass glass-card" style="max-width: 500px;">
+                    <h3 class="mb-4">Export Team Data (CSV)</h3>
+                    <form action="{% url 'projects:export_teams_csv' %}" method="get">
+                        <div class="form-group mb-3">
+                            <label>Filter by Domain</label>
+                            <select name="domain" class="form-control">
+                                <option value="">All Domains</option>
+                                <option value="AI_ML">AI & Machine Learning</option>
+                                <option value="IOT">Internet of Things (IoT)</option>
+                                <option value="WEB_DEV">Web Development</option>
+                                <option value="APP_DEV">App Development</option>
+                                <option value="CYBERSEC">Cybersecurity</option>
+                                <option value="DATA_SCI">Data Science</option>
+                                <option value="OTHER">Other CSE Domain</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label>Filter by Guide</label>
+                            <select name="guide_id" class="form-control">
+                                <option value="">All Guides</option>
+                                {% for g in all_guides %}
+                                <option value="{{ g.id }}">{{ g.get_full_name|default:g.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label>Filter by Publication Status</label>
+                            <select name="publication_status" class="form-control">
+                                <option value="">Any Status</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="PUBLISHED">Published</option>
+                                <option value="NOT_PUBLISHED">Not Published</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-download"></i> Download CSV</button>
+                    </form>
+                </div>
+            </div>
         {% else %}
-            <div id="coord_pending" class="tab-content active text-center glass glass-card">
+            <div id="coord_pending" class="tab-content active text-center card">
                 <i class="fas fa-lock text-muted mb-4" style="font-size: 3rem;"></i>
                 <h3>Account Pending Approval</h3>
                 <p class="text-muted mt-2">Your coordinator account is currently pending approval by the Admin. Please check back later.</p>
@@ -446,7 +809,7 @@
         {% endif %}
 
     {% elif role == 'ADMIN' %}
-        <div id="admin_coordinators" class="tab-content active">
+        <div id="admin_coordinators" class="tab-content">
             <h3 class="mb-4">Pending Coordinators</h3>
             <div class="grid grid-3">
                 {% for c in pending_coordinators %}
@@ -466,12 +829,18 @@
             <h3 class="mt-4 mb-4">Approved Coordinators</h3>
             <div class="grid grid-3">
                 {% for c in all_coordinators %}
-                <div class="glass glass-card flex align-center gap-4">
-                    <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem;">{{ c.user.username.0|upper }}</div>
-                    <div>
-                        <h4>{{ c.user.get_full_name|default:c.user.username }}</h4>
-                        <p class="text-muted">{{ c.department }}</p>
+                <div class="glass glass-card" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; background: var(--primary); color: white; border-radius: 50%;">{{ c.user.username.0|upper }}</div>
+                        <div>
+                            <h4 style="margin: 0;">{{ c.user.get_full_name|default:c.user.username }}</h4>
+                            <p class="text-muted" style="margin: 0;">{{ c.department }}</p>
+                        </div>
                     </div>
+                    <form action="{% url 'projects:admin_delete_user' c.user.id %}" method="post" onsubmit="return confirm('Are you sure you want to delete this Coordinator account?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid #EF4444; padding: 5px 10px; border-radius: 6px;" title="Delete Account"><i class="fas fa-trash"></i></button>
+                    </form>
                 </div>
                 {% empty %}
                 <div class="glass glass-card text-center" style="grid-column: span 3;"><p class="text-muted">No approved coordinators yet.</p></div>
@@ -479,7 +848,7 @@
             </div>
         </div>
 
-        <div id="admin_projects" class="tab-content">
+        <div id="admin_projects" class="tab-content active">
             <div class="grid grid-2">
                 {% for t in all_teams %}
                 <div class="glass glass-card">
@@ -521,12 +890,18 @@
         <div id="admin_guides" class="tab-content">
             <div class="grid grid-3">
                 {% for g in all_guides %}
-                <div class="glass glass-card flex align-center gap-4">
-                    <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem;">{{ g.username.0|upper }}</div>
-                    <div>
-                        <h4>{{ g.get_full_name|default:g.username }}</h4>
-                        <p class="text-muted text-sm">{{ g.guide_profile.department }}</p>
+                <div class="glass glass-card" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; background: var(--primary); color: white; border-radius: 50%;">{{ g.username.0|upper }}</div>
+                        <div>
+                            <h4 style="margin: 0;">{{ g.get_full_name|default:g.username }}</h4>
+                            <p class="text-muted text-sm" style="margin: 0;">{{ g.guide_profile.department }}</p>
+                        </div>
                     </div>
+                    <form action="{% url 'projects:admin_delete_user' g.id %}" method="post" onsubmit="return confirm('Are you sure you want to delete this Guide account?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid #EF4444; padding: 5px 10px; border-radius: 6px;" title="Delete Account"><i class="fas fa-trash"></i></button>
+                    </form>
                 </div>
                 {% empty %}
                 <p class="text-muted">No guides registered.</p>
@@ -537,16 +912,132 @@
         <div id="admin_students" class="tab-content">
             <div class="grid grid-3">
                 {% for s in all_students %}
-                <div class="glass glass-card flex align-center gap-4">
-                    <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem;">{{ s.username.0|upper }}</div>
-                    <div>
-                        <h4>{{ s.get_full_name|default:s.username }}</h4>
-                        <p class="text-muted text-sm">{{ s.student_profile.usn }}</p>
+                <div class="glass glass-card" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="profile-avatar" style="width: 40px; height: 40px; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; background: var(--primary); color: white; border-radius: 50%;">{{ s.username.0|upper }}</div>
+                        <div>
+                            <h4 style="margin: 0;">{{ s.get_full_name|default:s.username }}</h4>
+                            <p class="text-muted text-sm" style="margin: 0;">{{ s.student_profile.usn }}</p>
+                        </div>
                     </div>
+                    <form action="{% url 'projects:admin_delete_user' s.id %}" method="post" onsubmit="return confirm('Are you sure you want to delete this Student account?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn" style="background: rgba(239, 68, 68, 0.1); color: #EF4444; border: 1px solid #EF4444; padding: 5px 10px; border-radius: 6px;" title="Delete Account"><i class="fas fa-trash"></i></button>
+                    </form>
                 </div>
                 {% empty %}
                 <p class="text-muted">No students registered.</p>
                 {% endfor %}
+            </div>
+        </div>
+
+        <div id="admin_export" class="tab-content">
+            <div class="glass glass-card" style="max-width: 500px;">
+                <h3 class="mb-4">Export Team Data (CSV)</h3>
+                <form action="{% url 'projects:export_teams_csv' %}" method="get">
+                    <div class="form-group mb-3">
+                        <label>Filter by Domain</label>
+                        <select name="domain" class="form-control">
+                            <option value="">All Domains</option>
+                            <option value="AI_ML">AI & Machine Learning</option>
+                            <option value="IOT">Internet of Things (IoT)</option>
+                            <option value="WEB_DEV">Web Development</option>
+                            <option value="APP_DEV">App Development</option>
+                            <option value="CYBERSEC">Cybersecurity</option>
+                            <option value="DATA_SCI">Data Science</option>
+                            <option value="OTHER">Other CSE Domain</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label>Filter by Guide</label>
+                        <select name="guide_id" class="form-control">
+                            <option value="">All Guides</option>
+                            {% for g in all_guides %}
+                            <option value="{{ g.id }}">{{ g.get_full_name|default:g.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label>Filter by Publication Status</label>
+                        <select name="publication_status" class="form-control">
+                            <option value="">Any Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="PUBLISHED">Published</option>
+                            <option value="NOT_PUBLISHED">Not Published</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-download"></i> Download CSV</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="admin_resets" class="tab-content">
+            <h3 class="mb-4">Pending Password Reset Requests</h3>
+            <div class="grid grid-3">
+                {% for req in pending_resets %}
+                <div class="glass glass-card">
+                    <h4>{{ req.user.get_full_name|default:req.user.username }}</h4>
+                    <p class="text-muted text-sm mt-1">{{ req.user.get_role_display }}</p>
+                    <p class="text-muted text-sm mt-1">Requested {{ req.created_at|timesince }} ago</p>
+                    
+                    <div class="mt-4 flex gap-2">
+                        <form action="{% url 'projects:handle_password_reset_request' req.id 'approve' %}" method="post" style="flex: 1;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary w-100 text-sm" onclick="return confirm('Approve request and set password to Welcome@123?');">Approve</button>
+                        </form>
+                        <form action="{% url 'projects:handle_password_reset_request' req.id 'reject' %}" method="post" style="flex: 1;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline w-100 text-sm" onclick="return confirm('Reject this password reset request?');">Reject</button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="glass glass-card text-center" style="grid-column: span 3;">
+                    <p class="text-muted">No pending password reset requests.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="admin_broadcast" class="tab-content">
+            <div class="glass glass-card" style="max-width: 600px;">
+                <h3 class="mb-4">Send Custom Notification</h3>
+                <form action="{% url 'projects:admin_send_notification' %}" method="post">
+                    {% csrf_token %}
+                    <div class="form-group mb-3">
+                        <label>Recipient(s)</label>
+                        <select name="recipient" class="form-control" required>
+                            <option value="ALL">All Users</option>
+                            <option value="STUDENTS">All Students</option>
+                            <option value="GUIDES">All Guides</option>
+                            <option value="COORDINATORS">All Coordinators</option>
+                            <optgroup label="Specific Students">
+                                {% for u in all_students %}
+                                    <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} (Student)</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Specific Guides">
+                                {% for g in all_guides %}
+                                    <option value="{{ g.id }}">{{ g.get_full_name|default:g.username }} (Guide)</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Specific Coordinators">
+                                {% for c in all_coordinators %}
+                                    <option value="{{ c.user.id }}">{{ c.user.get_full_name|default:c.user.username }} (Coordinator)</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label>Notification Title</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Important Announcement" required>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label>Message</label>
+                        <textarea name="message" class="form-control" rows="4" placeholder="Type your message here..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane"></i> Send Notification</button>
+                </form>
             </div>
         </div>
     {% endif %}
@@ -585,5 +1076,197 @@
             el.classList.add('form-control');
         }
     });
+</script>
+
+<!-- Chart.js Logic -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        Chart.defaults.color = "rgba(255, 255, 255, 0.7)";
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        {% if role == 'STUDENT' %}
+            {% if my_marks_labels and my_marks_labels != '[]' %}
+            new Chart(document.getElementById('studentMarksChart'), {
+                type: 'bar',
+                data: {
+                    labels: {{ my_marks_labels|safe }},
+                    datasets: [{
+                        label: 'Marks',
+                        data: {{ my_marks_data|safe }},
+                        backgroundColor: ['#4F46E5', '#10B981', '#F59E0B'],
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            {% endif %}
+
+            {% if contrib_labels and contrib_labels != '[]' %}
+            new Chart(document.getElementById('teamContribChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: {{ contrib_labels|safe }},
+                    datasets: [{
+                        data: {{ contrib_hours|safe }},
+                        backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            {% endif %}
+        {% endif %}
+
+        {% if role == 'GUIDE' %}
+            const gsChart = document.getElementById('guideStatusChart');
+            if(gsChart) {
+                new Chart(gsChart, {
+                    type: 'doughnut',
+                    data: {
+                        labels: {{ guide_team_status_labels|safe }},
+                        datasets: [{
+                            data: {{ guide_team_status_data|safe }},
+                            backgroundColor: ['#10B981', '#F59E0B', '#EF4444', '#3B82F6'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            const gaChart = document.getElementById('guideAvgMarksChart');
+            if(gaChart) {
+                new Chart(gaChart, {
+                    type: 'bar',
+                    data: {
+                        labels: {{ guide_avg_labels|safe }},
+                        datasets: [{
+                            label: 'Average Team Marks',
+                            data: {{ guide_avg_data|safe }},
+                            backgroundColor: '#4F46E5',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        {% endif %}
+
+        {% if role == 'ADMIN' or role == 'COORDINATOR' and is_approved %}
+            // Domain Distribution
+            const dChart = document.getElementById('domainChart');
+            if(dChart) {
+                new Chart(dChart, {
+                    type: 'pie',
+                    data: {
+                        labels: {{ domain_labels|safe }},
+                        datasets: [{
+                            data: {{ domain_counts|safe }},
+                            backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            // Project Progress
+            const pChart = document.getElementById('progressChart');
+            if(pChart) {
+                new Chart(pChart, {
+                    type: 'bar',
+                    data: {
+                        labels: {{ prog_labels|safe }},
+                        datasets: [{
+                            label: 'Completion %',
+                            data: {{ prog_data|safe }},
+                            backgroundColor: '#10B981',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100 } }
+                    }
+                });
+            }
+
+            // Guide Performance
+            const gChart = document.getElementById('guideChart');
+            if(gChart) {
+                new Chart(gChart, {
+                    type: 'bar',
+                    data: {
+                        labels: {{ guide_labels|safe }},
+                        datasets: [{
+                            label: 'Average Marks',
+                            data: {{ guide_marks|safe }},
+                            backgroundColor: '#F59E0B',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            // Marks Distribution (Histogram)
+            const mChart = document.getElementById('marksDistChart');
+            if(mChart) {
+                const marksData = {{ marks_list|safe }};
+                // Group marks into bins (0-20, 21-40, 41-60, 61-80, 81-100)
+                const bins = [0, 0, 0, 0, 0];
+                marksData.forEach(m => {
+                    if(m <= 20) bins[0]++;
+                    else if(m <= 40) bins[1]++;
+                    else if(m <= 60) bins[2]++;
+                    else if(m <= 80) bins[3]++;
+                    else bins[4]++;
+                });
+                new Chart(mChart, {
+                    type: 'bar',
+                    data: {
+                        labels: ['0-20', '21-40', '41-60', '61-80', '81-100'],
+                        datasets: [{
+                            label: 'Number of Students',
+                            data: bins,
+                            backgroundColor: '#8B5CF6',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        {% endif %}
+    });
+    // Title checking AJAX logic
+    const titleInput = document.getElementById('id_title');
+    const titleStatus = document.getElementById('title-status');
+    const submitBtn = document.getElementById('create-team-btn');
+    
+    if (titleInput && titleStatus) {
+        titleInput.addEventListener('keyup', function() {
+            const query = this.value.trim();
+            if (query.length > 2) {
+                fetch(`/api/check-title/?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        titleStatus.innerHTML = '<i class="fas fa-times-circle"></i> Title already taken';
+                        titleStatus.style.color = '#EF4444';
+                        if(submitBtn) submitBtn.disabled = true;
+                    } else {
+                        titleStatus.innerHTML = '<i class="fas fa-check-circle"></i> Title available';
+                        titleStatus.style.color = '#10B981';
+                        if(submitBtn) submitBtn.disabled = false;
+                    }
+                });
+            } else {
+                titleStatus.innerHTML = '';
+                if(submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
+
 </script>
 {% endblock %}
