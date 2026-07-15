@@ -140,9 +140,4 @@ Publication & Certificate Management
 
 ---
 
-## Authors
 
-- **G O Chandana**
-
-Department of Computer Science and Engineering  
-SJB Institute of Technology, Bengaluru
